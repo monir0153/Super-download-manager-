@@ -75,7 +75,7 @@ const COLUMNS: &str = "id, url, engine, format_id, dir, filename, total_bytes, d
 pub struct Download {
     pub id: i64,
     pub url: String,
-    /// 'sdl' | 'aria2' | 'ytdlp'
+    /// 'sdm' | 'aria2' | 'ytdlp'
     pub engine: String,
     pub format_id: Option<String>,
     pub dir: String,
@@ -162,6 +162,8 @@ impl Db {
         let c = Connection::open(path).map_err(err)?;
         c.execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;").map_err(err)?;
         c.execute_batch(SCHEMA).map_err(err)?;
+        // rows from before the SDL -> SDM rename
+        c.execute("UPDATE downloads SET engine = 'sdm' WHERE engine = 'sdl'", []).map_err(err)?;
         Ok(Db(Mutex::new(c)))
     }
 
@@ -358,13 +360,13 @@ mod tests {
 
     #[test]
     fn stores_downloads_chunks_and_restores() {
-        let path = std::env::temp_dir().join(format!("sdl-db-test-{}.db", std::process::id()));
+        let path = std::env::temp_dir().join(format!("sdm-db-test-{}.db", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let db = Db::open(&path).unwrap();
         assert_eq!(db.max_active(), 3);
         let h = Headers { cookie: Some("s=1".into()), ..Default::default() };
         let d = db
-            .insert(New { url: "https://a.b/f.zip", engine: "sdl", format_id: "file", dir: "C:/x", filename: None, connections: 8, headers: &h, category: Some("Compressed"), paused: false })
+            .insert(New { url: "https://a.b/f.zip", engine: "sdm", format_id: "file", dir: "C:/x", filename: None, connections: 8, headers: &h, category: Some("Compressed"), paused: false })
             .unwrap();
         assert_eq!(d.status, "queued");
         assert_eq!(d.category.as_deref(), Some("Compressed"));

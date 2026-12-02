@@ -76,9 +76,9 @@ struct Progress {
     total: Option<u64>,
     speed: String,
     eta: String,
-    /// Plain files on the SDL engine.
+    /// Plain files on the SDM engine.
     chunks: Vec<ChunkProgress>,
-    /// Media on the SDL engine: one entry per stream (video, audio).
+    /// Media on the SDM engine: one entry per stream (video, audio).
     parts: Vec<PartProgress>,
     /// Media on yt-dlp (HLS / DASH): fragment (index, count).
     fragments: Option<(u64, u64)>,
@@ -131,7 +131,7 @@ struct Retry {
 /// What a running job is doing right now, read by the 1 s progress tick.
 #[derive(Default)]
 struct Live {
-    /// SDL engine runs: ("", engine) for a plain file, one per stream ("Video 2160p", "Audio") for media.
+    /// SDM engine runs: ("", engine) for a plain file, one per stream ("Video 2160p", "Audio") for media.
     parts: Mutex<Vec<(String, Arc<engine::Live>)>>,
     /// yt-dlp / aria2 runs.
     sidecar: Mutex<SidecarLive>,
@@ -244,7 +244,7 @@ impl Jobs {
     }
 
     fn temp_dir(&self, id: i64) -> PathBuf {
-        self.temp_root.join(format!("{id}.sdl"))
+        self.temp_root.join(format!("{id}.sdm"))
     }
 
     // ---- settings -------------------------------------------------------------------------
@@ -252,7 +252,7 @@ impl Jobs {
     pub fn settings(&self) -> Result<Settings, String> {
         let dir = match self.db.setting("dir").and_then(|v| v.as_str().map(String::from)) {
             Some(d) => d,
-            None => self.app.path().download_dir().map_err(|e| e.to_string())?.join("SDL").to_string_lossy().into(),
+            None => self.app.path().download_dir().map_err(|e| e.to_string())?.join("SDM").to_string_lossy().into(),
         };
         let connections = self.db.setting("connections").and_then(|v| v.as_u64()).unwrap_or(DEFAULT_CONNECTIONS);
         let ui = self.db.setting("ui").unwrap_or_else(|| serde_json::json!({}));
@@ -299,7 +299,7 @@ impl Jobs {
         self.db.list()
     }
 
-    /// Routing (implementation-plan §3.0): media -> yt-dlp, http(s) files -> SDL engine, FTP / SFTP -> aria2.
+    /// Routing (implementation-plan §3.0): media -> yt-dlp, http(s) files -> SDM engine, FTP / SFTP -> aria2.
     pub fn add(self: &Arc<Self>, req: AddRequest) -> Result<Download, String> {
         let url = resolver::validate_url(&req.url)?;
         req.headers.validate()?;
@@ -314,10 +314,10 @@ impl Jobs {
         let http = url.to_ascii_lowercase().starts_with("http");
         let engine = match req.kind {
             Kind::Media => "ytdlp",
-            Kind::File if http => "sdl",
+            Kind::File if http => "sdm",
             Kind::File => "aria2",
         };
-        let filename = req.filename.as_deref().filter(|_| engine == "sdl").map(engine::sanitize_filename);
+        let filename = req.filename.as_deref().filter(|_| engine == "sdm").map(engine::sanitize_filename);
         let row = self.db.insert(New {
             url,
             engine,
@@ -347,7 +347,7 @@ impl Jobs {
         Ok(())
     }
 
-    /// Paused or failed -> queued. For the SDL engine the part files are kept, so it continues.
+    /// Paused or failed -> queued. For the SDM engine the part files are kept, so it continues.
     pub fn resume(self: &Arc<Self>, id: i64) -> Result<(), String> {
         if matches!(self.row(id)?.status.as_str(), "paused" | "failed") {
             self.db.set_status(id, "queued", None)?;
@@ -395,7 +395,7 @@ impl Jobs {
 
     /// Chunk table with part file sizes, for the Chunks tab of a download that isn't running.
     pub fn chunks(&self, id: i64) -> Result<Vec<ChunkInfo>, String> {
-        if self.row(id)?.engine != "sdl" {
+        if self.row(id)?.engine != "sdm" {
             return Ok(Vec::new());
         }
         let temp = self.temp_dir(id);
@@ -458,7 +458,7 @@ impl Jobs {
     /// aria2 file with its control file.
     fn remove_partial(&self, row: &Download) {
         let _ = std::fs::remove_dir_all(self.temp_dir(row.id));
-        if row.engine == "sdl" {
+        if row.engine == "sdm" {
             return;
         }
         let Some(f) = &row.filename else { return };
@@ -579,7 +579,7 @@ impl Jobs {
 
     async fn run_once(&self, row: &Download, live: &Live, stop: &Notify) -> Result<PathBuf, Error> {
         match row.engine.as_str() {
-            "sdl" => {
+            "sdm" => {
                 let l = Arc::new(engine::Live::default());
                 *live.parts.lock().unwrap() = vec![(String::new(), l.clone())];
                 self.run_engine(row, &l, stop).await
@@ -735,7 +735,7 @@ impl Jobs {
         Ok(out)
     }
 
-    /// One media stream to `<temp>/<id>.sdl/stream<p>.<ext>`. Resumes from its part files; when the
+    /// One media stream to `<temp>/<id>.sdm/stream<p>.<ext>`. Resumes from its part files; when the
     /// link expires (403) a fresh one comes from yt-dlp and the download continues if the size matches.
     async fn run_stream(&self, row: &Download, p: u32, s: &media::Stream, live: &engine::Live, stop: &Notify) -> Result<PathBuf, Error> {
         let id = row.id;
@@ -824,7 +824,7 @@ impl Jobs {
                     .collect();
                 prev = seen;
                 if let Some(tray) = this.app.tray_by_id("main") {
-                    let _ = tray.set_tooltip(Some(format!("SDL — {} active", batch.len())));
+                    let _ = tray.set_tooltip(Some(format!("SDM — {} active", batch.len())));
                 }
                 if !batch.is_empty() {
                     let _ = this.app.emit("jobs-progress", &batch);

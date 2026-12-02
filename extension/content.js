@@ -1,4 +1,4 @@
-// IDM-style "Download with SDL" panel on every loaded <video> / <audio controls>.
+// IDM-style "Download with SDM" panel on every loaded <video> / <audio controls>.
 // The panel lives in a closed shadow root so page CSS/JS can't restyle or click it.
 const MIN_W = 200;
 const MIN_H = 120;
@@ -90,10 +90,10 @@ function ensure(v) {
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>${CSS}</style><div class="wrap">
     <div class="bar">
-      <button class="main" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Download with SDL">${svg("down")}<span class="lbl">Download with SDL</span></button>
-      <button class="x" type="button" aria-label="Hide SDL button for this video">${svg("err")}</button>
+      <button class="main" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Download with SDM">${svg("down")}<span class="lbl">Download with SDM</span></button>
+      <button class="x" type="button" aria-label="Hide SDM button for this video">${svg("err")}</button>
     </div>
-    <div class="menu" role="menu" aria-label="SDL" hidden></div>
+    <div class="menu" role="menu" aria-label="SDM" hidden></div>
     <div class="toast" role="status" aria-live="polite" hidden></div></div>`;
   const q = (s) => root.querySelector(s);
   e = { v, host, wrap: q(".wrap"), main: q(".main"), menu: q(".menu"), toast: q(".toast"), inView: false, hover: false, open: false, last: Date.now(), dismissedAt: null };
@@ -187,14 +187,14 @@ async function toggle(e) {
     b.addEventListener("click", (ev) => ev.isTrusted && fn());
     return b;
   };
-  const nodes = [mk("Download this video", "", () => post(e, primary(e.v)), "Download this video with SDL")];
+  const nodes = [mk("Download this video", "", () => post(e, primary(e.v)), "Download this video with SDM")];
   if (items.length) {
     const h = document.createElement("div");
     h.className = "head";
     h.textContent = "Detected media";
     nodes.push(h);
     for (const it of items) {
-      nodes.push(mk(it.name, fmt(it.size), () => post(e, { url: it.url, kind: it.kind, filename: it.name, filesize: it.size }), `Download ${it.name} with SDL`));
+      nodes.push(mk(it.name, fmt(it.size), () => post(e, { url: it.url, kind: it.kind, filename: it.name, filesize: it.size }), `Download ${it.name} with SDM`));
     }
   }
   nodes.push(document.createElement("hr"), mk("Don't show on this site", "", () => hideSite(e)));
@@ -210,7 +210,7 @@ async function post(e, item) {
   e.toast.className = `toast ${ok ? "ok" : "err"}`;
   e.toast.innerHTML = svg(ok ? "ok" : "err");
   const t = document.createElement("span");
-  t.textContent = ok ? "Sent to SDL" : res?.error || "SDL is not running";
+  t.textContent = ok ? "Sent to SDM" : res?.error || "SDM is not running";
   e.toast.append(t);
   e.toast.hidden = false;
   setTimeout(() => (e.toast.hidden = true), 2500);

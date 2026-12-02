@@ -1,6 +1,6 @@
 // Relay URLs to the desktop app (content scripts can't reach 127.0.0.1 themselves).
-// Entry points: the on-video "Download with SDL" panel (content.js), the toolbar popup,
-// the "Download with SDL" context menu, and intercepted browser downloads
+// Entry points: the on-video "Download with SDM" panel (content.js), the toolbar popup,
+// the "Download with SDM" context menu, and intercepted browser downloads
 // (with cookies/referrer so hosts like gofile work). Also sniffs media responses per tab.
 const BRIDGE = "http://127.0.0.1:17654/add";
 const NETWORK_URL = /^(https?|ftp|sftp):\/\//i;
@@ -12,9 +12,9 @@ async function send(payload) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    return res.ok ? { ok: true } : { ok: false, error: `SDL rejected the link (HTTP ${res.status})` };
+    return res.ok ? { ok: true } : { ok: false, error: `SDM rejected the link (HTTP ${res.status})` };
   } catch {
-    return { ok: false, error: "SDL is not running" };
+    return { ok: false, error: "SDM is not running" };
   }
 }
 
@@ -35,7 +35,7 @@ async function browserHeaders(url, referrer) {
 // list: {tabId?}  -> sniffed media of that tab
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   (async () => {
-    if (!(await extEnabled())) return msg.type === "list" ? { items: [] } : { ok: false, error: "SDL Connector is off" };
+    if (!(await extEnabled())) return msg.type === "list" ? { items: [] } : { ok: false, error: "SDM Connector is off" };
     const tab = sender.tab ?? (msg.tabId != null ? await chrome.tabs.get(msg.tabId).catch(() => null) : null);
     if (msg.type === "list") return { items: tab ? await listMedia(tab.id) : [] };
     if (msg.type === "send") {
@@ -58,8 +58,8 @@ chrome.runtime.onInstalled.addListener(async () => {
   const visible = await extEnabled();
   chrome.contextMenus.removeAll(() =>
     chrome.contextMenus.create({
-      id: "sdl",
-      title: "Download with SDL",
+      id: "sdm",
+      title: "Download with SDM",
       contexts: ["link", "video", "audio", "image"],
       visible,
     }),
@@ -195,7 +195,7 @@ async function showState() {
   const on = await interceptEnabled();
   chrome.action.setBadgeText({ text: on ? "" : "OFF" });
   chrome.action.setBadgeBackgroundColor({ color: "#6b7280" });
-  chrome.contextMenus.update("sdl", { visible: await extEnabled() }).catch(() => {}); // menu may not exist yet
+  chrome.contextMenus.update("sdm", { visible: await extEnabled() }).catch(() => {}); // menu may not exist yet
   for (const t of await chrome.tabs.query({})) badge(t.id, (await load(t.id)).length);
 }
 

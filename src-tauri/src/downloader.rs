@@ -60,8 +60,8 @@ fn ytdlp_args(req: &Request, url: &str, dir: &Path) -> Result<Vec<String>, Strin
         "--retry-sleep", "fragment:exp=1:30",
         "--socket-timeout", "30",
         "--merge-output-format", "mp4",
-        "--progress-template", "download:SDL|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.fragment_index)s|%(progress.fragment_count)s",
-        "--progress-template", "postprocess:SDLPP|%(progress.postprocessor)s",
+        "--progress-template", "download:SDM|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.fragment_index)s|%(progress.fragment_count)s",
+        "--progress-template", "postprocess:SDMPP|%(progress.postprocessor)s",
     ]
     .map(String::from)
     .to_vec();
@@ -75,17 +75,17 @@ fn ytdlp_args(req: &Request, url: &str, dir: &Path) -> Result<Vec<String>, Strin
     Ok(a)
 }
 
-// SDL| 42.3%|  2.00MiB/s|00:03|12|240   |   SDLPP|Merger   |   ERROR: ...   (fragments "NA" when not fragmented)
+// SDM| 42.3%|  2.00MiB/s|00:03|12|240   |   SDMPP|Merger   |   ERROR: ...   (fragments "NA" when not fragmented)
 fn parse_ytdlp(line: &str) -> Option<Update> {
     let mut parts = line.split('|');
     match parts.next()? {
-        "SDL" => Some(Update::Progress {
+        "SDM" => Some(Update::Progress {
             percent: parts.next()?.trim().trim_end_matches('%').parse().unwrap_or(0.0),
             speed: parts.next().unwrap_or("").trim().into(),
             eta: parts.next().unwrap_or("").trim().into(),
             fragments: parts.next().and_then(|i| i.trim().parse().ok()).zip(parts.next().and_then(|n| n.trim().parse().ok())),
         }),
-        "SDLPP" => Some(Update::Processing),
+        "SDMPP" => Some(Update::Processing),
         l if l.starts_with("ERROR:") => Some(Update::Error(l.into())),
         l => ytdlp_file(l).map(|f| Update::Saved(f.into())),
     }
@@ -174,6 +174,19 @@ fn kill_tree(child: CommandChild) {
 /// Pause = `stop`: the process is killed; running it again with the same args continues the files.
 /// Returns the saved path.
 pub async fn run(app: &tauri::AppHandle, req: &Request, stop: &Notify, on: &(dyn Fn(Update) + Send + Sync)) -> Result<String, Error> {
+    let r = run_once(app, req, stop, on).await;
+    // Same as resolver::ytdlp_json: forwarded browser cookies / user agent can leave YouTube with no
+    // usable formats. Public media downloads fine without them, so retry once.
+    if let Err(Error::Other(m)) = &r {
+        if req.kind == Kind::Media && !req.headers.is_empty() && m.contains("Requested format is not available") {
+            let plain = Request { url: req.url.clone(), kind: req.kind, format_id: req.format_id.clone(), dir: req.dir.clone(), headers: Headers::default() };
+            return run_once(app, &plain, stop, on).await;
+        }
+    }
+    r
+}
+
+async fn run_once(app: &tauri::AppHandle, req: &Request, stop: &Notify, on: &(dyn Fn(Update) + Send + Sync)) -> Result<String, Error> {
     let url = resolver::validate_url(&req.url)?;
     req.headers.validate()?;
     let dir = prepare_dir(&req.dir)?;
@@ -248,9 +261,9 @@ mod tests {
 
     #[test]
     fn parses_ytdlp_template() {
-        assert!(matches!(parse_ytdlp("SDL| 42.3%|  2.00MiB/s|00:03|NA|NA"), Some(Update::Progress { percent, fragments: None, .. }) if percent == 42.3));
-        assert!(matches!(parse_ytdlp("SDL| 5.0%|  1.00MiB/s|01:00|12|240"), Some(Update::Progress { fragments: Some((12, 240)), .. })));
-        assert!(matches!(parse_ytdlp("SDLPP|Merger"), Some(Update::Processing)));
+        assert!(matches!(parse_ytdlp("SDM| 42.3%|  2.00MiB/s|00:03|NA|NA"), Some(Update::Progress { percent, fragments: None, .. }) if percent == 42.3));
+        assert!(matches!(parse_ytdlp("SDM| 5.0%|  1.00MiB/s|01:00|12|240"), Some(Update::Progress { fragments: Some((12, 240)), .. })));
+        assert!(matches!(parse_ytdlp("SDMPP|Merger"), Some(Update::Processing)));
         assert!(matches!(parse_ytdlp("ERROR: Unsupported URL"), Some(Update::Error(_))));
         assert!(matches!(parse_ytdlp("[download] Destination: C:\\x\\a.f137.mp4"), Some(Update::Saved(p)) if p == "C:\\x\\a.f137.mp4"));
         assert!(matches!(parse_ytdlp("[Merger] Merging formats into \"C:\\x\\a.mp4\""), Some(Update::Saved(p)) if p == "C:\\x\\a.mp4"));

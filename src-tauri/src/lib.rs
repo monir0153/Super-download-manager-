@@ -217,7 +217,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "show", "Show SDL", true, None::<&str>)?,
+            &MenuItem::with_id(app, "show", "Show SDM", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "pause_all", "Pause all", true, None::<&str>)?,
             &MenuItem::with_id(app, "resume_all", "Resume all", true, None::<&str>)?,
@@ -226,7 +226,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
         ],
     )?;
     let mut builder = TrayIconBuilder::with_id("main")
-        .tooltip("SDL")
+        .tooltip("SDM")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, e| {
@@ -281,6 +281,31 @@ async fn pick_folder(app: tauri::AppHandle, current: Option<String>) -> Option<S
     picked.into_path().ok().map(|p| p.to_string_lossy().into())
 }
 
+/// One-time move from the app's old name (SDL, `com.sdl.app`): copy the database, move the part
+/// folders (`<id>.sdl` -> `<id>.sdm`) so paused downloads resume. The old database stays as a backup.
+fn migrate_from_sdl(data: &std::path::Path) -> std::io::Result<()> {
+    let old = data.with_file_name("com.sdl.app");
+    if data.join("sdm.db").exists() || !old.join("sdl.db").exists() {
+        return Ok(());
+    }
+    for ext in ["-wal", "-shm"] {
+        let from = old.join(format!("sdl.db{ext}"));
+        if from.exists() {
+            std::fs::copy(from, data.join(format!("sdm.db{ext}")))?;
+        }
+    }
+    // database last: its presence marks the migration as done
+    std::fs::copy(old.join("sdl.db"), data.join("sdm.db"))?;
+    if let Ok(dirs) = std::fs::read_dir(old.join("temp")) {
+        std::fs::create_dir_all(data.join("temp"))?;
+        for d in dirs.flatten() {
+            let name = d.file_name().to_string_lossy().replace(".sdl", ".sdm");
+            std::fs::rename(d.path(), data.join("temp").join(name))?;
+        }
+    }
+    Ok(())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
@@ -288,7 +313,10 @@ pub fn run() {
         .setup(|app| {
             let data = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data)?;
-            let jobs = jobs::Jobs::new(app.handle().clone(), db::Db::open(&data.join("sdl.db"))?, data.join("temp"));
+            if let Err(e) = migrate_from_sdl(&data) {
+                eprintln!("Could not copy data from the old SDL folder: {e}");
+            }
+            let jobs = jobs::Jobs::new(app.handle().clone(), db::Db::open(&data.join("sdm.db"))?, data.join("temp"));
             jobs.start()?;
             app.manage(jobs);
             // local bridge: extension -> app (127.0.0.1 only)
@@ -326,4 +354,23 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn migrates_old_sdl_data() {
+        let root = std::env::temp_dir().join(format!("sdm-migrate-{}", std::process::id()));
+        let (old, new) = (root.join("com.sdl.app"), root.join("com.sdm.app"));
+        std::fs::create_dir_all(old.join("temp/7.sdl")).unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+        std::fs::write(old.join("sdl.db"), b"db").unwrap();
+        std::fs::write(old.join("temp/7.sdl/part-00"), b"p").unwrap();
+        super::migrate_from_sdl(&new).unwrap();
+        assert_eq!(std::fs::read(new.join("sdm.db")).unwrap(), b"db");
+        assert!(new.join("temp/7.sdm/part-00").exists());
+        assert!(old.join("sdl.db").exists(), "old database kept as backup");
+        super::migrate_from_sdl(&new).unwrap(); // second run is a no-op
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "SDL Connector",
+  "name": "SDM Connector",
   "version": "0.3.0",
-  "description": "Send videos, links and browser downloads to the SDL desktop app",
+  "description": "Send videos, links and browser downloads to the SDM desktop app",
   "icons": { "32": "icon32.png", "128": "icon128.png" },
-  "action": { "default_title": "SDL Connector", "default_icon": { "32": "icon32.png" }, "default_popup": "popup.html" },
+  "action": { "default_title": "SDM Connector", "default_icon": { "32": "icon32.png" }, "default_popup": "popup.html" },
   "permissions": ["downloads", "cookies", "contextMenus", "storage", "webRequest"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js" },

@@ -35,4 +35,4 @@ export const CATEGORY_ICON = {
 };
 // self-check of the rules (runs once at startup, costs nothing)
 console.assert(categoryOf("a.MP4") === "Video" && categoryOf("x.tar.gz") === "Compressed" && categoryOf("noext") === "Other" &&
-    folderFor("C:\\D\\SDL\\", "Music") === "C:\\D\\SDL\\Music" && folderFor("/d", "Other") === "/d", "category rules");
+    folderFor("C:\\D\\SDM\\", "Music") === "C:\\D\\SDM\\Music" && folderFor("/d", "Other") === "/d", "category rules");

@@ -1,4 +1,4 @@
-# SDL — Super Download Manager
+# SDM — Super Download Manager
 
 Desktop download manager for video sites and any file link (HTTP/HTTPS/FTP/SFTP).
 Tauri v2 + Rust core (own IDM-style chunk engine) + yt-dlp/ffmpeg/aria2 sidecars + MV3 extension.
@@ -6,14 +6,14 @@ Tauri v2 + Rust core (own IDM-style chunk engine) + yt-dlp/ffmpeg/aria2 sidecars
 ## Layout
 
 ```
-sdl/
+sdm/
 ├─ index.html, src/            UI (vanilla TS + Vite)
 ├─ src-tauri/
 │  ├─ src/lib.rs               commands, app setup, folder picker
 │  ├─ src/resolver.rs          route URL: yt-dlp -J → formats, or plain file
 │  ├─ src/jobs.rs              job manager: queue (3 at a time), pause/resume/cancel, progress events
 │  ├─ src/db.rs                SQLite (app data dir): downloads, chunks, queues, settings
-│  ├─ src/engine/              SDL chunk engine: probe, split, parallel part files, re-split, merge
+│  ├─ src/engine/              SDM chunk engine: probe, split, parallel part files, re-split, merge
 │  ├─ src/downloader.rs        yt-dlp (media) / aria2c (FTP, SFTP) sidecars
 │  ├─ src/bridge.rs            127.0.0.1:17654 ← extension
 │  └─ binaries/                yt-dlp/ folder build + ffmpeg + aria2c sidecars
@@ -24,24 +24,24 @@ sdl/
 
 - `ftp://`, `sftp://` → aria2 directly.
 - `http(s)://` → Analyze probes the link first. A direct file (not HTML) is known in under a second,
-  without yt-dlp, and goes to the SDL chunk engine. A video page (oEmbed: YouTube, Vimeo, Dailymotion;
+  without yt-dlp, and goes to the SDM chunk engine. A video page (oEmbed: YouTube, Vimeo, Dailymotion;
   or Open Graph video tags) shows its title and ready choices at once; yt-dlp's exact format list
   follows. Anything else waits for yt-dlp; pages it doesn't support become "Original file".
-- Media with direct streams (YouTube and most sites) downloads through the SDL chunk engine too:
+- Media with direct streams (YouTube and most sites) downloads through the SDM chunk engine too:
   yt-dlp only resolves the stream URLs, video and audio download in chunks, ffmpeg joins them.
   HLS / DASH, live streams and MP3 conversion stay on yt-dlp.
 - Failed downloads retry by themselves (2 s … 1 min apart, no limit) unless a retry can't help
   (private video, 404, disk full …). Every failure is kept in the download's Log.
 - Downloads intercepted by the extension (gofile, file hosts, anything) arrive with the page's
-  cookies, referrer and user agent, so links that need a browser session work. They go to the SDL engine.
+  cookies, referrer and user agent, so links that need a browser session work. They go to the SDM engine.
 
-SDL chunk engine: probes with `Range: bytes=0-0`, splits the file into up to 8 chunks (1 MiB minimum),
-downloads all of them at once into `<app data>/temp/<id>.sdl/part-NN`, gives a freed connection half
+SDM chunk engine: probes with `Range: bytes=0-0`, splits the file into up to 8 chunks (1 MiB minimum),
+downloads all of them at once into `<app data>/temp/<id>.sdm/part-NN`, gives a freed connection half
 of the biggest remaining chunk, then merges the parts in order. Servers without range support get one
 connection. Pause, a crash or a restart continue each chunk from its part file size.
 
 Downloads are kept in SQLite and restored on launch; 3 run at a time, the rest wait in the queue.
-Pick the save folder with **Change…**; it's saved in settings (default `Downloads/SDL`).
+Pick the save folder with **Change…**; it's saved in settings (default `Downloads/SDM`).
 
 ## Setup
 
@@ -62,8 +62,8 @@ Chrome → `chrome://extensions` → Developer mode → Load unpacked → `exten
 After changing extension files, press reload ↻ there and refresh open tabs.
 
 - Hover a video → red ⬇ → URL arrives in app (✓ sent / ✕ app not running).
-- Right-click a link, video, audio or image → **Download with SDL**.
-- Browser downloads are caught and handed to SDL; if the app isn't running, Chrome downloads normally.
+- Right-click a link, video, audio or image → **Download with SDM**.
+- Browser downloads are caught and handed to SDM; if the app isn't running, Chrome downloads normally.
   Click the toolbar icon to turn catching off/on (badge shows OFF).
 
 The bridge only accepts requests from extension origins (`chrome-extension://`, `moz-extension://`),
@@ -72,7 +72,7 @@ URLs into the app.
 
 ## Roadmap
 
-Full phased plan (rename to SDL — Super Download Manager, IDM-style chunk engine, IDM + FDM feature set):
+Full phased plan (rename to SDM — Super Download Manager, IDM-style chunk engine, IDM + FDM feature set):
 [docs/implementation-plan.md](docs/implementation-plan.md).
 
 - [x] Paste URL → formats → download + progress

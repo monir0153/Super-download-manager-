@@ -1,5 +1,5 @@
 // DEV ONLY (imported behind `import.meta.env.DEV`, so it is not in production builds).
-// - `sdlFake(10000)` in the console, `?fake=10000` in the URL, or Ctrl+Alt+Shift+F: load fake rows
+// - `sdmFake(10000)` in the console, `?fake=10000` in the URL, or Ctrl+Alt+Shift+F: load fake rows
 //   (negative ids; ~40 of them tick progress every second) to test the virtual table.
 // - Outside Tauri (plain `npm run dev` in a browser) a small simulated backend answers every command,
 //   so the UI can be driven without the Rust side.
@@ -23,7 +23,7 @@ interface Sim {
 const sims = new Map<number, Sim>();
 let nextId = 1;
 let fakeId = -1;
-let base = "C:\\Users\\you\\Downloads\\SDL";
+let base = "C:\\Users\\you\\Downloads\\SDM";
 
 function plan(total: number, n: number): Chunk[] {
   const size = Math.floor(total / n);
@@ -32,7 +32,7 @@ function plan(total: number, n: number): Chunk[] {
 
 function make(id: number, url: string, name: string | null, total: number | null, status: Status, extra: Partial<Download> = {}): Download {
   return {
-    id, url, engine: "sdl", formatId: "file", dir: base, filename: name, totalBytes: total, doneBytes: 0, status, error: null,
+    id, url, engine: "sdm", formatId: "file", dir: base, filename: name, totalBytes: total, doneBytes: 0, status, error: null,
     resumable: total ? true : null, validator: null, connections: 8, addedAt: now() - Math.abs(id) * 60, finishedAt: status === "done" ? now() : null,
     category: null, ...extra,
   };
@@ -211,11 +211,11 @@ function resolve(url: string): Promise<MediaInfo> {
 function mockBackend(cmd: string, a: Record<string, any> = {}): Promise<unknown> | undefined {
   switch (cmd) {
     case "get_settings":
-      return delay({ dir: base, connections: 8, maxActive: 3, autoRetry: true, ui: JSON.parse(localStorage.getItem("sdl-ui") ?? "{}") }, 0);
+      return delay({ dir: base, connections: 8, maxActive: 3, autoRetry: true, ui: JSON.parse(localStorage.getItem("sdm-ui") ?? "{}") }, 0);
     case "download_log":
       return delay([], 0);
     case "set_setting":
-      if (a.key === "ui") localStorage.setItem("sdl-ui", JSON.stringify(a.value));
+      if (a.key === "ui") localStorage.setItem("sdm-ui", JSON.stringify(a.value));
       if (a.key === "dir") base = a.value;
       return delay(undefined, 0);
     case "list_downloads":
@@ -227,7 +227,7 @@ function mockBackend(cmd: string, a: Record<string, any> = {}): Promise<unknown>
     case "add_download": {
       const r = a.req;
       const name = r.kind === "file" ? r.filename : null;
-      const d = make(nextId++, r.url, name, null, r.paused ? "paused" : "queued", { dir: r.dir, connections: r.connections, category: r.category, engine: r.kind === "media" ? "ytdlp" : "sdl" });
+      const d = make(nextId++, r.url, name, null, r.paused ? "paused" : "queued", { dir: r.dir, connections: r.connections, category: r.category, engine: r.kind === "media" ? "ytdlp" : "sdm" });
       d.addedAt = now();
       sims.set(d.id, { d, chunks: [], rate: 6 * MB, mergeLeft: 0, fake: false });
       setTimeout(schedule, 50);
@@ -278,12 +278,12 @@ export async function install() {
   });
   setInterval(tick, 1000);
   if (!inTauri) setTimeout(schedule, 1500);
-  (window as unknown as { sdlFake: typeof loadFake; sdlState: typeof state }).sdlFake = loadFake;
-  (window as unknown as { sdlState: typeof state }).sdlState = state;
+  (window as unknown as { sdmFake: typeof loadFake; sdmState: typeof state }).sdmFake = loadFake;
+  (window as unknown as { sdmState: typeof state }).sdmState = state;
   const n = Number(new URLSearchParams(location.search).get("fake"));
   if (n > 0) setTimeout(() => loadFake(n), 0);
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey && e.altKey && e.shiftKey && e.key.toLowerCase() === "f") loadFake(10000);
   });
-  console.info("[dev] SDL dev helpers: sdlFake(n) loads n fake rows; Ctrl+Alt+Shift+F loads 10 000.");
+  console.info("[dev] SDM dev helpers: sdmFake(n) loads n fake rows; Ctrl+Alt+Shift+F loads 10 000.");
 }

@@ -23,7 +23,7 @@ let builtKey = "";
 let update: () => void = () => {};
 
 const ENGINE: Record<Row["engine"], string> = {
-  sdl: "SDL chunk engine",
+  sdm: "SDM chunk engine",
   ytdlp: "yt-dlp (media)",
   aria2: "aria2 (FTP / SFTP)",
 };
@@ -113,7 +113,7 @@ function buildGeneral(row: Row) {
     const live = row.live?.chunks.length;
     const parts = row.live?.parts?.length;
     conns.textContent =
-      row.engine === "sdl" ? `${row.connections ?? "—"}${live ? ` · ${live} chunks now` : ""}`
+      row.engine === "sdm" ? `${row.connections ?? "—"}${live ? ` · ${live} chunks now` : ""}`
       : parts ? `${row.connections ?? "—"} per stream · ${parts} streams`
       : "Managed by the engine";
     finished.textContent = dateTime(row.finishedAt);
@@ -239,7 +239,7 @@ function retryNote(row: Row): () => void {
 }
 
 function buildChunks(row: Row): () => void {
-  if (row.engine === "aria2") return note(`Chunks are shown for the SDL engine. This download uses ${ENGINE[row.engine]}, which manages its own connections.`);
+  if (row.engine === "aria2") return note(`Chunks are shown for the SDM engine. This download uses ${ENGINE[row.engine]}, which manages its own connections.`);
   if (row.status === "done") return note("Finished. All chunks were merged into the final file and the part files were deleted.");
   const retry = row.live?.retry ? retryNote(row) : () => {};
   if (row.status === "merging" || row.live?.status === "merging") {
@@ -320,7 +320,7 @@ function buildLog(row: Row) {
   panel.append(
     h("div", { class: "log-head" }, h("span", { class: "muted", text: "History: every failed attempt, retry and fallback (kept across retries and restarts)." }), copy),
     history,
-    h("div", { class: "log-head" }, h("span", { class: "muted", text: "Events seen since SDL started (last 500 lines)." })),
+    h("div", { class: "log-head" }, h("span", { class: "muted", text: "Events seen since SDM started (last 500 lines)." })),
     log,
   );
   if (row.id > 0)

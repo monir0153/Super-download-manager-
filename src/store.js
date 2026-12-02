@@ -121,7 +121,7 @@ export function applyProgress(batch) {
             log(p.id, p.status === "merging" ? (p.parts?.length ? "merge · joining video and audio (ffmpeg)" : "merge · joining part files in order") : "post-processing (ffmpeg)");
         row.live = p;
         row.pct = Math.min(100, p.percent);
-        row.pctKnown = p.status === "downloading" ? p.total != null || (row.engine !== "sdl" && p.percent > 0) : true;
+        row.pctKnown = p.status === "downloading" ? p.total != null || (row.engine !== "sdm" && p.percent > 0) : true;
         row.bps = parseSpeed(p.speed);
         row.etaSec = parseEta(p.eta);
         if (p.total != null)

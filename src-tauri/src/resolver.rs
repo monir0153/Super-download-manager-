@@ -57,7 +57,7 @@ pub async fn ytdlp_json(app: &tauri::AppHandle, url: &str, headers: &Headers, fo
 }
 
 /// One `yt-dlp -J` run. Without `format` yt-dlp must not pick formats itself: its default selector
-/// fails the whole run when it matches nothing, and SDL picks from the JSON afterwards.
+/// fails the whole run when it matches nothing, and SDM picks from the JSON afterwards.
 async fn run_json(app: &tauri::AppHandle, url: &str, headers: &Headers, format: Option<&str>) -> Result<Value, String> {
     let mut args = vec!["-J".to_string(), "--no-playlist".into()];
     match format {
@@ -105,7 +105,7 @@ pub fn friendly_error(raw: &str) -> String {
     msg.into()
 }
 
-/// Which engine downloads it: yt-dlp for site media; files go to the SDL engine (http/https) or aria2 (ftp/sftp).
+/// Which engine downloads it: yt-dlp for site media; files go to the SDM engine (http/https) or aria2 (ftp/sftp).
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -270,7 +270,7 @@ pub fn file_info(url: &str, name: String, filesize: Option<u64>) -> MediaInfo {
 }
 
 /// yt-dlp -J <url> -> pick useful formats. Plain files and URLs yt-dlp doesn't know
-/// become a single "file" entry (SDL engine for http/https, aria2 for ftp/sftp).
+/// become a single "file" entry (SDM engine for http/https, aria2 for ftp/sftp).
 pub async fn resolve(app: &tauri::AppHandle, url: &str, headers: &Headers) -> Result<MediaInfo, String> {
     let url = validate_url(url)?;
     headers.validate()?;
@@ -286,6 +286,9 @@ pub async fn resolve(app: &tauri::AppHandle, url: &str, headers: &Headers) -> Re
     if v["extractor"] == "generic" && v["direct"] == true {
         let name = v["webpage_url_basename"].as_str().map(str::to_string).unwrap_or_else(|| url_basename(url));
         return Ok(file_info(url, name, v["filesize"].as_u64()));
+    }
+    if !has_media(&v) {
+        return Err(friendly_error("Requested format is not available"));
     }
     let title = v["title"].as_str().unwrap_or("video").to_string();
     let thumbnail = v["thumbnail"].as_str().filter(|t| t.starts_with("https://")).map(String::from);
@@ -325,25 +328,44 @@ pub async fn resolve(app: &tauri::AppHandle, url: &str, headers: &Headers) -> Re
     Ok(MediaInfo { title, url: url.to_string(), kind: Kind::Media, formats, resumable: None, thumbnail, formats_pending: false, duration, presets })
 }
 
-/// One mp4 row per height, highest first, from a `-J` result. Heights only offered as webm etc. are skipped.
+/// One row per height, highest first, from a `-J` result: the best mp4 of that height, or any other
+/// container (webm) when the height has no mp4. A video with no video rows at all gets its audio-only
+/// formats instead, so the list is never empty because of a container choice.
 fn video_rows(v: &Value) -> Vec<Format> {
-    // yt-dlp lists formats worst -> best; walk best-first and keep the first mp4 per height
-    let mut seen = HashSet::new();
-    let mut rows = Vec::new();
+    let has = |f: &Value, k: &str| f[k].as_str().is_some_and(|c| c != "none");
+    // yt-dlp lists formats worst -> best; walk best-first, an mp4 wins over the other containers
+    let mut best: std::collections::HashMap<u64, &Value> = Default::default();
     for f in v["formats"].as_array().into_iter().flatten().rev() {
-        let has_video = f["vcodec"].as_str().map_or(false, |c| c != "none");
-        let Some(height) = f["height"].as_u64() else { continue };
-        if !has_video || f["ext"] != "mp4" || !seen.insert(height) {
-            continue;
+        let Some(height) = f["height"].as_u64().filter(|_| has(f, "vcodec")) else { continue };
+        match best.get(&height) {
+            Some(b) if b["ext"] == "mp4" || f["ext"] != "mp4" => {}
+            _ => {
+                best.insert(height, f);
+            }
         }
-        let id = f["format_id"].as_str().unwrap_or_default();
-        let has_audio = f["acodec"].as_str().map_or(false, |c| c != "none");
-        // video-only format -> merge with best audio
-        let format_id = if has_audio { id.to_string() } else { format!("{id}+bestaudio") };
-        rows.push((height, Format { format_id, label: format!("{height}p"), ext: "mp4".into(), filesize: None, approx: false }));
     }
+    let mut rows: Vec<_> = best.into_iter().collect();
     rows.sort_by_key(|(h, _)| std::cmp::Reverse(*h));
-    rows.into_iter().map(|(_, f)| f).collect()
+    let mut out: Vec<Format> = rows
+        .into_iter()
+        .map(|(height, f)| {
+            let id = f["format_id"].as_str().unwrap_or_default();
+            // video-only format -> merge with best audio
+            let format_id = if has(f, "acodec") { id.to_string() } else { format!("{id}+bestaudio") };
+            Format { format_id, label: format!("{height}p"), ext: f["ext"].as_str().unwrap_or("mp4").into(), filesize: None, approx: false }
+        })
+        .collect();
+    if out.is_empty() {
+        let mut seen = HashSet::new();
+        for f in v["formats"].as_array().into_iter().flatten().rev() {
+            let (Some(id), Some(ext)) = (f["format_id"].as_str(), f["ext"].as_str()) else { continue };
+            if has(f, "acodec") && !has(f, "vcodec") && seen.insert(ext) {
+                let label = f["abr"].as_f64().map_or("Audio".to_string(), |b| format!("Audio {}kbps", b.round()));
+                out.push(Format { format_id: id.into(), label, ext: ext.into(), filesize: None, approx: false });
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -365,7 +387,7 @@ mod tests {
     }
 
     #[test]
-    fn video_rows_are_mp4_only_one_per_height() {
+    fn video_rows_prefer_mp4_per_height_and_keep_webm_only_heights() {
         let f = |id: &str, ext: &str, h: Option<u64>, v: &str, a: &str| serde_json::json!({"format_id": id, "ext": ext, "height": h, "vcodec": v, "acodec": a});
         // worst -> best, like yt-dlp
         let v = serde_json::json!({"formats": [
@@ -380,8 +402,62 @@ mod tests {
             f("313", "webm", Some(2160), "vp9", "none"),
         ]});
         let rows: Vec<_> = video_rows(&v).into_iter().map(|r| (r.label, r.format_id, r.ext)).collect();
-        let want = |l: &str, id: &str| (l.to_string(), id.to_string(), "mp4".to_string());
-        // 2160p is webm-only -> skipped; 1080p keeps the best mp4 (399, listed last)
-        assert_eq!(rows, vec![want("1080p", "399+bestaudio"), want("720p", "136+bestaudio"), want("360p", "18")]);
+        let want = |l: &str, id: &str, e: &str| (l.to_string(), id.to_string(), e.to_string());
+        // 1080p keeps the best mp4 (399, listed last); 2160p exists only as webm and stays
+        assert_eq!(rows, vec![want("2160p", "313+bestaudio", "webm"), want("1080p", "399+bestaudio", "mp4"), want("720p", "136+bestaudio", "mp4"), want("360p", "18", "mp4")]);
+    }
+
+    fn sample(name: &str) -> Value {
+        let text = match name {
+            "mp4" => include_str!("testdata/yt_with_mp4.json"),
+            _ => include_str!("testdata/yt_no_mp4.json"),
+        };
+        serde_json::from_str(text).unwrap()
+    }
+
+    /// Trimmed real `yt-dlp -J` of a YouTube video (storyboard, m4a/webm audio, mp4 and webm video).
+    #[test]
+    fn real_sample_with_mp4_lists_mp4_rows() {
+        let v = sample("mp4");
+        assert!(has_media(&v));
+        let rows = video_rows(&v);
+        assert!(!rows.is_empty() && rows.iter().all(|r| r.ext == "mp4" || r.label == "2160p"));
+        assert!(rows.windows(2).all(|w| w[0].label.trim_end_matches('p').parse::<u32>().unwrap() > w[1].label.trim_end_matches('p').parse::<u32>().unwrap()));
+    }
+
+    /// Same video with every mp4 format removed: webm rows and their sizes must still be offered.
+    #[test]
+    fn sample_without_mp4_still_lists_webm_rows() {
+        let v = sample("nomp4");
+        assert!(has_media(&v));
+        let rows = video_rows(&v);
+        assert!(!rows.is_empty(), "no mp4 must not mean no rows");
+        assert!(rows.iter().all(|r| r.ext == "webm" && r.format_id.ends_with("+bestaudio")));
+        assert!(crate::media::spec_size(&v, &rows[0].format_id).is_some(), "size from the same selection");
+        assert!(crate::media::select(&v, &rows[0].format_id).is_some());
+    }
+
+    #[test]
+    fn audio_only_video_lists_audio_rows() {
+        let mut v = sample("nomp4");
+        v["formats"].as_array_mut().unwrap().retain(|f| f["vcodec"] == "none");
+        let rows = video_rows(&v);
+        assert!(!rows.is_empty() && rows.iter().all(|r| r.label.starts_with("Audio")));
+    }
+
+    #[test]
+    fn storyboards_alone_are_not_media() {
+        let v = serde_json::json!({"formats": [{"format_id": "sb0", "ext": "mhtml", "vcodec": "none", "acodec": "none"}]});
+        assert!(!has_media(&v));
+    }
+
+    #[test]
+    fn friendly_errors() {
+        let raw = "ERROR: [youtube] fjSoL0ySPdw: Requested format is not available. Use --list-formats for a list of available formats";
+        assert!(friendly_error(raw).starts_with("YouTube returned no downloadable formats"));
+        assert_eq!(friendly_error("ERROR: [youtube] x: Private video. Sign in if you've been granted access"), "This video is private.");
+        assert!(friendly_error("ERROR: [youtube] x: Sign in to confirm your age. This video may be inappropriate").contains("age-restricted"));
+        assert!(friendly_error("ERROR: [youtube] x: Video unavailable").contains("unavailable"));
+        assert_eq!(friendly_error("ERROR: something odd"), "ERROR: something odd");
     }
 }

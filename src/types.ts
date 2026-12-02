@@ -45,7 +45,7 @@ export interface Incoming extends Headers {
 export interface Download {
   id: number;
   url: string;
-  engine: "sdl" | "aria2" | "ytdlp";
+  engine: "sdm" | "aria2" | "ytdlp";
   formatId: string | null;
   dir: string;
   filename: string | null;
@@ -71,7 +71,7 @@ export interface Chunk {
   speed?: number;
 }
 
-/** One media stream (video, audio) on the SDL engine. */
+/** One media stream (video, audio) on the SDM engine. */
 export interface PartProgress {
   label: string;
   total: number | null;
@@ -96,9 +96,9 @@ export interface JobProgress {
   total: number | null;
   speed: string;
   eta: string;
-  /** plain files on the SDL engine */
+  /** plain files on the SDM engine */
   chunks: Chunk[];
-  /** media on the SDL engine: one per stream */
+  /** media on the SDM engine: one per stream */
   parts?: PartProgress[];
   /** media on yt-dlp (HLS / DASH): [index, count] */
   fragments?: [number, number] | null;

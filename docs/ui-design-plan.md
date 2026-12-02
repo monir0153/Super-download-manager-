@@ -1,6 +1,6 @@
-# SDL — UI Design Plan
+# SDM — UI Design Plan
 
-UI and design system for SDL (Super Download Manager). Feature scope and phases:
+UI and design system for SDM (Super Download Manager). Feature scope and phases:
 [implementation-plan.md](implementation-plan.md). Source features: [idm-fdm-features.md](idm-fdm-features.md).
 
 Built with the ui-ux-pro-max design data (style, palette, type, UX rules). Where its result did not
@@ -20,7 +20,7 @@ fit a dense desktop tool, the choice and the reason are noted as **Deviation**.
 | Icons | Phosphor (regular weight, outline), 16 px in table / 20 px in toolbar, SVG | Skill rule: one SVG family, no emoji as icons |
 
 **Deviation:** the generated pattern was "Product Demo + Features" (a landing page). It is ignored:
-SDL is an app window, not a marketing page.
+SDM is an app window, not a marketing page.
 
 ---
 
@@ -337,11 +337,11 @@ Dragging a link, text or `.torrent` over the window shows a full-window overlay 
 dashed `--primary` border): "Drop to add". Drop → Add result step.
 
 ### 5.11 First run (sm dialog, 2 steps)
-1. Download folder (default `Downloads\SDL`) + theme.
+1. Download folder (default `Downloads\SDM`) + theme.
 2. "Catch browser downloads": install-extension buttons per browser; Skip allowed.
 
 ### 5.12 Tray menu
-Show SDL · Speed mode ▸ · Pause all · Resume all · Quit. Tooltip: "SDL — 3 active · 16.2 MB/s".
+Show SDM · Speed mode ▸ · Pause all · Resume all · Quit. Tooltip: "SDM — 3 active · 16.2 MB/s".
 
 ---
 

@@ -1,4 +1,4 @@
-//! Media pages through the SDL chunk engine, the way IDM does it: yt-dlp only says which stream
+//! Media pages through the SDM chunk engine, the way IDM does it: yt-dlp only says which stream
 //! URLs make up the chosen format (video + audio), the engine downloads each one in chunks, and
 //! ffmpeg joins them without re-encoding.
 
@@ -77,7 +77,7 @@ fn stream(f: &Value) -> Result<Stream, String> {
     })
 }
 
-/// The streams yt-dlp would pick for the format choices SDL offers, taken from an Analyze `-J`
+/// The streams yt-dlp would pick for the format choices SDM offers, taken from an Analyze `-J`
 /// result (every format, no `-f`), so the download needn't run yt-dlp again. None for any other
 /// choice: then yt-dlp resolves it with `-f`. yt-dlp lists formats worst to best.
 pub fn select(v: &Value, spec: &str) -> Option<Value> {
@@ -111,7 +111,7 @@ pub fn select(v: &Value, spec: &str) -> Option<Value> {
 
 /// Bytes a download of `spec` fetches, and whether that's an estimate: the selected streams'
 /// sizes added up (`filesize`, else `filesize_approx`), or duration × bitrate for MP3.
-/// None when a stream's size is unknown or the choice isn't one SDL can select itself.
+/// None when a stream's size is unknown or the choice isn't one SDM can select itself.
 pub fn spec_size(v: &Value, spec: &str) -> Option<(u64, bool)> {
     if let Some(kbps) = spec.strip_prefix("mp3:") {
         let kbps: f64 = kbps.parse().ok()?;
@@ -247,7 +247,7 @@ pub async fn join(app: &tauri::AppHandle, inputs: &[PathBuf], dir: &Path, filena
     }
     let ext = filename.rsplit_once('.').map_or("mp4", |(_, e)| e);
     // ffmpeg picks the container from the extension, so the temp name keeps it
-    let tmp = dir.join(format!("{filename}.sdl-tmp.{ext}"));
+    let tmp = dir.join(format!("{filename}.sdm-tmp.{ext}"));
     let out = app.shell().sidecar("ffmpeg").map_err(|e| e.to_string())?.args(join_args(inputs, &tmp)).output().await.map_err(|e| e.to_string())?;
     if !out.status.success() {
         let _ = std::fs::remove_file(&tmp);
@@ -422,8 +422,8 @@ mod tests {
         use crate::engine;
         use std::time::Instant;
         let bin = Path::new(env!("CARGO_MANIFEST_DIR")).join("binaries");
-        let url = std::env::var("SDL_YT_URL").unwrap_or("https://www.youtube.com/watch?v=jNQXAC9IVRw".into());
-        let fmt = std::env::var("SDL_YT_FORMAT").unwrap_or("bv*[height<=480]+ba/b".into());
+        let url = std::env::var("SDM_YT_URL").unwrap_or("https://www.youtube.com/watch?v=jNQXAC9IVRw".into());
+        let fmt = std::env::var("SDM_YT_FORMAT").unwrap_or("bv*[height<=480]+ba/b".into());
         let t = Instant::now();
         let out = std::process::Command::new(bin.join("yt-dlp").join("yt-dlp.exe"))
             .args(["-J", "--no-playlist", "-f", &fmt, "--merge-output-format", "mp4", "--", &url])
@@ -433,7 +433,7 @@ mod tests {
         let plan = pick_streams(&serde_json::from_slice(&out.stdout).unwrap()).unwrap();
         eprintln!("yt-dlp -J -f: {:.1?} -> {} {:?}", t.elapsed(), plan.filename, plan.streams.iter().map(|s| (&s.label, s.filesize)).collect::<Vec<_>>());
 
-        let root = std::env::temp_dir().join(format!("sdl-yt-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("sdm-yt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let mut files = Vec::new();
         for (p, s) in plan.streams.iter().enumerate() {

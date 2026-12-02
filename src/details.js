@@ -12,7 +12,7 @@ let panel;
 let builtKey = "";
 let update = () => { };
 const ENGINE = {
-    sdl: "SDL chunk engine",
+    sdm: "SDM chunk engine",
     ytdlp: "yt-dlp (media)",
     aria2: "aria2 (FTP / SFTP)",
 };
@@ -81,7 +81,7 @@ function buildGeneral(row) {
         const live = row.live?.chunks.length;
         const parts = row.live?.parts?.length;
         conns.textContent =
-            row.engine === "sdl" ? `${row.connections ?? "—"}${live ? ` · ${live} chunks now` : ""}`
+            row.engine === "sdm" ? `${row.connections ?? "—"}${live ? ` · ${live} chunks now` : ""}`
                 : parts ? `${row.connections ?? "—"} per stream · ${parts} streams`
                     : "Managed by the engine";
         finished.textContent = dateTime(row.finishedAt);
@@ -208,7 +208,7 @@ function retryNote(row) {
 }
 function buildChunks(row) {
     if (row.engine === "aria2")
-        return note(`Chunks are shown for the SDL engine. This download uses ${ENGINE[row.engine]}, which manages its own connections.`);
+        return note(`Chunks are shown for the SDM engine. This download uses ${ENGINE[row.engine]}, which manages its own connections.`);
     if (row.status === "done")
         return note("Finished. All chunks were merged into the final file and the part files were deleted.");
     const retry = row.live?.retry ? retryNote(row) : () => { };
@@ -284,7 +284,7 @@ function buildLog(row) {
     copy.addEventListener("click", () => hooks.copy([...saved, ...(state.logs.get(row.id) ?? [])].join("\n"), "Log"));
     const history = h("div", { class: "log", role: "log", "aria-live": "off", "aria-label": "Saved history" });
     const log = h("div", { class: "log", role: "log", "aria-live": "off", "aria-label": "Download log" });
-    panel.append(h("div", { class: "log-head" }, h("span", { class: "muted", text: "History: every failed attempt, retry and fallback (kept across retries and restarts)." }), copy), history, h("div", { class: "log-head" }, h("span", { class: "muted", text: "Events seen since SDL started (last 500 lines)." })), log);
+    panel.append(h("div", { class: "log-head" }, h("span", { class: "muted", text: "History: every failed attempt, retry and fallback (kept across retries and restarts)." }), copy), history, h("div", { class: "log-head" }, h("span", { class: "muted", text: "Events seen since SDM started (last 500 lines)." })), log);
     if (row.id > 0)
         call("download_log", { id: row.id })
             .then((lines) => {

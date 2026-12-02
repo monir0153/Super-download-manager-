@@ -111,7 +111,7 @@ async fn handle(mut sock: TcpStream, data: &[u8], o: &Opts, log: &Mutex<Vec<Opti
 }
 
 fn scratch(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("sdl-engine-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("sdm-engine-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -133,7 +133,7 @@ async fn run_capped(url: &str, root: &Path, connections: usize, min_chunk: u64, 
         headers: Headers::default(),
         extra_headers: Vec::new(),
         dir: root.join("out"),
-        temp: root.join("1.sdl"),
+        temp: root.join("1.sdm"),
         filename: None,
         config: Config { connections, min_chunk, retries: 2, max_request },
         saved,
@@ -178,7 +178,7 @@ async fn eight_parallel_chunks_merge_to_source() {
     let want: Vec<_> = seen.tables[0].iter().map(|r| Some(r.start)).collect();
     assert_eq!(first_starts(&srv.log, 8), want);
     assert!(srv.max_concurrent.load(Relaxed) >= 8, "chunks ran together: max {}", srv.max_concurrent.load(Relaxed));
-    assert!(!root.join("1.sdl").exists());
+    assert!(!root.join("1.sdm").exists());
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -231,7 +231,7 @@ async fn resume_continues_each_chunk_from_its_part_size() {
     let data = Arc::new(body(1024 * KIB));
     let srv = serve(data.clone(), Opts { pace: Duration::from_millis(10), ..Default::default() }).await;
     let root = scratch("resume");
-    let temp = root.join("1.sdl");
+    let temp = root.join("1.sdm");
     std::fs::create_dir_all(&temp).unwrap();
     let chunks = plan::split(1024 * KIB, 4, 64 * KIB);
     // part sizes left by a killed run: 0, 100 bytes, complete, 1000 bytes
@@ -251,7 +251,7 @@ async fn restarts_when_file_changed_on_server() {
     let data = Arc::new(body(512 * KIB));
     let srv = serve(data.clone(), Opts { etag: "\"v2\"", pace: Duration::from_millis(10), ..Default::default() }).await;
     let root = scratch("changed");
-    let temp = root.join("1.sdl");
+    let temp = root.join("1.sdm");
     std::fs::create_dir_all(&temp).unwrap();
     let chunks = plan::split(512 * KIB, 2, 64 * KIB);
     std::fs::write(part_path(&temp, 0), vec![0xEE; 1000]).unwrap(); // stale bytes from the old file
@@ -274,7 +274,7 @@ async fn stop_mid_download_then_resume() {
         headers: Headers::default(),
         extra_headers: Vec::new(),
         dir: root.join("out"),
-        temp: root.join("1.sdl"),
+        temp: root.join("1.sdm"),
         filename: None,
         config: Config { connections: 4, min_chunk: 64 * KIB, retries: 2, max_request: None },
         saved: None,

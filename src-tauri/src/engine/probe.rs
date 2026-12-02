@@ -30,7 +30,7 @@ pub fn request(client: &Client, url: &str, h: &Headers, extra: &[(String, String
         }
     }
     if !has("user-agent") {
-        r = r.header(USER_AGENT, h.user_agent.as_deref().unwrap_or(concat!("SDL/", env!("CARGO_PKG_VERSION"))));
+        r = r.header(USER_AGENT, h.user_agent.as_deref().unwrap_or(concat!("SDM/", env!("CARGO_PKG_VERSION"))));
     }
     if let Some(v) = h.referrer.as_ref().filter(|_| !has("referer")) {
         r = r.header(REFERER, v);

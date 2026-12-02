@@ -38,7 +38,7 @@ pub fn merge(temp: &Path, chunks: &[Range], total: Option<u64>, dir: &Path, file
         }
     }
 
-    let tmp = dir.join(format!("{filename}.sdl-tmp"));
+    let tmp = dir.join(format!("{filename}.sdm-tmp"));
     let result = join_parts(temp, &chunks, &tmp).and_then(|size| match total {
         Some(t) if t != size => Err(format!("Merged size {size} does not match {t}")),
         _ => Ok(()),
@@ -86,7 +86,7 @@ mod tests {
     use super::*;
 
     pub fn scratch(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("sdl-test-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("sdm-test-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d
@@ -95,7 +95,7 @@ mod tests {
     #[test]
     fn merges_by_start_and_drops_extra_bytes() {
         let root = scratch("merge");
-        let temp = root.join("1.sdl");
+        let temp = root.join("1.sdm");
         fs::create_dir_all(&temp).unwrap();
         // idx order != byte order (part-02 came from a re-split of part-00)
         fs::write(part_path(&temp, 0), b"ABC").unwrap();
@@ -115,7 +115,7 @@ mod tests {
         fs::write(part_path(&temp, 0), b"AB").unwrap();
         let err = merge(&temp, &[Range { idx: 0, start: 0, end: 2 }], Some(3), &root, "f.bin").unwrap_err();
         assert!(err.contains("short"), "{err}");
-        assert!(!root.join("f.bin.sdl-tmp").exists());
+        assert!(!root.join("f.bin.sdm-tmp").exists());
         fs::write(part_path(&temp, 0), b"ABC").unwrap();
         let out = merge(&temp, &[Range { idx: 0, start: 0, end: 2 }], Some(3), &root, "f.bin").unwrap();
         assert_eq!(out.file_name().unwrap(), "f (1).bin");

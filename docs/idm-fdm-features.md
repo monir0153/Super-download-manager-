@@ -1,6 +1,6 @@
 # IDM vs FDM — Feature & UI Reference
 
-Reference for SDL (Super Download Manager, formerly VDL). Covers Internet Download Manager (IDM, Windows, v6.4x) and
+Reference for SDM (Super Download Manager, formerly VDL). Covers Internet Download Manager (IDM, Windows, v6.4x) and
 Free Download Manager (FDM, v6.x, cross-platform). Written from product knowledge,
 not scraped docs: verify exact limits against current releases before copying them.
 

@@ -1,4 +1,4 @@
-//! SDL chunk engine (implementation-plan §3.1): probe the link, split the file into chunks, download
+//! SDM chunk engine (implementation-plan §3.1): probe the link, split the file into chunks, download
 //! every chunk at the same time into its own part file, re-split when a connection frees up, merge.
 
 mod merge;
@@ -74,7 +74,7 @@ pub struct Job {
     pub extra_headers: Vec<(String, String)>,
     /// Final folder.
     pub dir: PathBuf,
-    /// This download's part folder, `<temp>/<id>.sdl`.
+    /// This download's part folder, `<temp>/<id>.sdm`.
     pub temp: PathBuf,
     /// Name picked earlier (browser download, or a previous probe); else the server's name.
     pub filename: Option<String>,

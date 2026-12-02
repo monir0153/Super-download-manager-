@@ -10,7 +10,7 @@ function say(text, cls = "") {
 
 async function post(item) {
   const res = await chrome.runtime.sendMessage({ type: "send", tabId, ...item });
-  res?.ok ? say("Sent to SDL", "ok") : say(res?.error || "SDL is not running", "err");
+  res?.ok ? say("Sent to SDM", "ok") : say(res?.error || "SDM is not running", "err");
 }
 
 async function render() {
@@ -21,7 +21,7 @@ async function render() {
       const li = document.createElement("li");
       const b = document.createElement("button");
       b.type = "button";
-      b.setAttribute("aria-label", `Download ${it.name} with SDL`);
+      b.setAttribute("aria-label", `Download ${it.name} with SDM`);
       const n = document.createElement("span");
       n.className = "n";
       n.textContent = it.name;

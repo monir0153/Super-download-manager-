@@ -1,9 +1,9 @@
-# SDL (Super Download Manager) — Implementation Plan
+# SDM (Super Download Manager) — Implementation Plan
 
 Goal: one desktop download manager that takes IDM's engine, queues and browser capture
 and FDM's modern UI, torrents and media tools. Source lists: [idm-fdm-features.md](idm-fdm-features.md).
 
-The project is renamed from **VDL** to **SDL — Super Download Manager** (Phase 0, task 1).
+The project is renamed from **VDL** to **SDM — Super Download Manager** (Phase 0, task 1).
 
 Core of the product: an IDM-style chunk engine. Every HTTP/HTTPS file is split into chunks,
 each chunk is downloaded to its own part file over its own connection, all chunks start at the
@@ -36,7 +36,7 @@ What we take, and from where. ✱ = differs from both, explained in the note.
 |---|---|---|
 | Engine | Own chunk engine: split into part files, all chunks parallel, dynamic re-split, merge | IDM |
 | Engine | Resume per chunk, refresh expired URL, per-chunk progress view | IDM |
-| Protocols | HTTP / HTTPS (SDL engine), FTP / SFTP (aria2), HLS / DASH (yt-dlp) | both |
+| Protocols | HTTP / HTTPS (SDM engine), FTP / SFTP (aria2), HLS / DASH (yt-dlp) | both |
 | Protocols | BitTorrent + magnet (aria2) | FDM |
 | Capture | Extension: video button, link menu, catch downloads, skip list, min size, Alt to bypass | IDM |
 | Capture | "Download all links" / "selected links" | both |
@@ -64,13 +64,13 @@ ZIP preview (late optional), skins.
 
 | URL | Engine |
 |---|---|
-| `http(s)://` direct file (or yt-dlp says "Unsupported URL" / generic direct) | **SDL chunk engine** |
-| Download caught by the browser extension (`kind: file`) | **SDL chunk engine** |
+| `http(s)://` direct file (or yt-dlp says "Unsupported URL" / generic direct) | **SDM chunk engine** |
+| Download caught by the browser extension (`kind: file`) | **SDM chunk engine** |
 | `http(s)://` page with media (YouTube, Facebook, …), HLS, DASH | yt-dlp |
 | `ftp://`, `sftp://` | aria2 |
 | `magnet:`, `.torrent` | aria2 |
 
-### 3.1 SDL chunk engine (new `engine/` module, Rust)
+### 3.1 SDM chunk engine (new `engine/` module, Rust)
 
 Built on `reqwest` (streaming, rustls, SOCKS) + `tokio`.
 
@@ -95,7 +95,7 @@ part-00 [  0 – 100 MB)   part-01 [100 – 200 MB)   ...   part-07 [700 – 800
 - Each task sends `Range: bytes=<start+done>-<end>` and appends to its own part file:
 
 ```
-<temp dir>/<download id>.sdl/
+<temp dir>/<download id>.sdm/
   part-00
   part-01
   ...
@@ -122,8 +122,8 @@ part-00 [  0 – 100 MB)   part-01 [100 – 200 MB)   ...   part-07 [700 – 800
 
 **Step 6 — Merge**
 - When every chunk is done: check free space ≥ file size, then stream-copy parts in order
-  (by start offset) into `<final name>.sdl-tmp`, verify total size, rename to final name,
-  delete the `.sdl` folder.
+  (by start offset) into `<final name>.sdm-tmp`, verify total size, rename to final name,
+  delete the `.sdm` folder.
 - Optional checksum check after merge (MD5 / SHA-1 / SHA-256).
 - Status `merging` is shown in the UI with its own progress.
 
@@ -181,7 +181,7 @@ Single owner of all downloads, all three engines:
 CREATE TABLE downloads (
   id INTEGER PRIMARY KEY,
   url TEXT NOT NULL,
-  engine TEXT NOT NULL,          -- 'sdl' | 'aria2' | 'ytdlp'
+  engine TEXT NOT NULL,          -- 'sdm' | 'aria2' | 'ytdlp'
   format_id TEXT,
   dir TEXT NOT NULL,
   filename TEXT,
@@ -202,7 +202,7 @@ CREATE TABLE downloads (
   added_at INTEGER NOT NULL,
   finished_at INTEGER
 );
-CREATE TABLE chunks (            -- SDL engine only
+CREATE TABLE chunks (            -- SDM engine only
   download_id INTEGER NOT NULL REFERENCES downloads(id) ON DELETE CASCADE,
   idx INTEGER NOT NULL,          -- part file number
   start INTEGER NOT NULL,
@@ -286,7 +286,7 @@ Full design system, tokens, components and screens: [ui-design-plan.md](ui-desig
   Delete, Delete with file.
 - **Details panel** (toggle, bottom):
   - General: URL, folder, size, resumable yes / no, connections.
-  - Chunks (SDL engine): chunk bar + table (#, start, end, done, speed, status:
+  - Chunks (SDM engine): chunk bar + table (#, start, end, done, speed, status:
     connecting / receiving / done / retrying / merging) — IDM's "Show details".
   - Files (torrent tree with checkboxes), Peers / Trackers (torrent).
   - Log: engine output tail.
@@ -325,10 +325,10 @@ Vite setup (`src/store.ts`, `src/table.ts`, `src/details.ts`, `src/dialogs.ts`, 
 Each phase: tasks, then "Done when" checks.
 
 ### Phase 0 — Rename, chunk engine, persistence
-1. Rename VDL → SDL (Super Download Manager) everywhere:
-   `package.json` name, `Cargo.toml` package / lib name (`sdl`, `sdl_lib`), `main.rs` call,
+1. Rename VDL → SDM (Super Download Manager) everywhere:
+   `package.json` name, `Cargo.toml` package / lib name (`sdm`, `sdm_lib`), `main.rs` call,
    `tauri.conf.json` `productName` / `identifier` / window title, `index.html` title,
-   default folder `Downloads/SDL`, storage keys, extension name ("SDL Connector") and
+   default folder `Downloads/SDM`, storage keys, extension name ("SDM Connector") and
    messages, README. Do it before first release: changing `identifier` moves the app data folder.
 2. Chunk engine (§3.1): probe, split, parallel chunk tasks to part files, merge.
 3. Dynamic re-split.
@@ -367,7 +367,7 @@ live chunk bar, and open file / folder from a finished row.
 2. Scheduler loop (every 30 s): start / stop queues by time and day.
 3. On-finish actions: exit, sleep, hibernate, shut down (60 s cancellable warning).
 4. Prevent sleep while anything is active.
-5. Traffic modes → SDL token bucket + aria2 global limit + yt-dlp `--limit-rate`; per-download limit.
+5. Traffic modes → SDM token bucket + aria2 global limit + yt-dlp `--limit-rate`; per-download limit.
 6. Retry policy: N retries, delay, per queue.
 7. Start with Windows (setting).
 
@@ -379,21 +379,21 @@ switching to Snail mode cuts speed within 2 s.
 2. Drag-drop URLs, text and `.torrent` files on the window.
 3. Batch add: list or `[001-200]` / `[a-z]` pattern.
 4. Import / export: plain URL list and JSON.
-5. Single instance + CLI: `sdl.exe --add <url> [--dir D] [--queue Q] [--silent]`.
+5. Single instance + CLI: `sdm.exe --add <url> [--dir D] [--queue Q] [--silent]`.
 6. Replace localhost bridge with Native Messaging (token auth); keep bridge behind a setting until
    Firefox is tested.
 7. Extension: "Download all links" / "Download selected links" with a picker, skip-list, minimum
    size, Alt modifier to bypass, file-type list.
 
 Done when: copying a link offers it, the extension works with no open port, and
-`sdl.exe --add URL` adds to a running instance.
+`sdm.exe --add URL` adds to a running instance.
 
 ### Phase 4 — Media
 1. Playlists: list entries (`--flat-playlist -J`), pick items, add each as a job.
 2. Subtitles: list languages, `--write-subs --sub-langs`, embed option.
 3. Audio extract formats (mp3, m4a, opus) and video container choice.
 4. Convert finished file with ffmpeg (preset list: MP4 H.264, MP3, M4A).
-5. Preview while downloading: SDL engine option "first chunk first" (chunk 0 gets priority),
+5. Preview while downloading: SDM engine option "first chunk first" (chunk 0 gets priority),
    "Preview" opens part-00 in the default player.
 6. yt-dlp self-update (`yt-dlp -U`) on a setting / button; show version in Settings.
 
@@ -408,11 +408,11 @@ English subtitles; yt-dlp updates from Settings.
 5. Settings: listen port, DHT, PEX, encryption.
 6. Register `magnet:` protocol and `.torrent` file association (installer).
 
-Done when: clicking a magnet link in the browser opens SDL with the file picker and the torrent
+Done when: clicking a magnet link in the browser opens SDM with the file picker and the torrent
 seeds until ratio 1.0.
 
 ### Phase 6 — Network, safety, polish
-1. Proxy: system / HTTP / HTTPS / SOCKS5 for the SDL engine (reqwest) and yt-dlp;
+1. Proxy: system / HTTP / HTTPS / SOCKS5 for the SDM engine (reqwest) and yt-dlp;
    HTTP / HTTPS only for aria2 (FTP, torrent).
 2. Site logins: host pattern → user / password in Windows Credential Manager.
 3. Antivirus scan after finish: default Windows Defender
@@ -471,8 +471,8 @@ Phase 0 can be split: 0a rename + DB + job manager (keeps aria2 for files), 0b c
 2. **Torrent default**: on by default, or behind a setting (some networks block BitTorrent).
 3. **Close button**: minimize to tray or quit by default.
 4. **Bridge**: drop the localhost bridge completely once Native Messaging works, or keep it as fallback.
-5. **Name clash**: "SDL" is also the well-known Simple DirectMedia Layer library; consider the
-   full name "Super Download Manager" in the UI and installer, `sdl` only internally.
+5. **Name clash**: renamed SDL → SDM because "SDL" is the well-known Simple DirectMedia Layer
+   library. Data from the old `com.sdl.app` folder is copied over on first start.
 
 ---
 

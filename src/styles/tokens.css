@@ -1,4 +1,4 @@
-/* SDL design tokens: copied from docs/ui-design-plan.md §2 (primitive -> semantic -> component).
+/* SDM design tokens: copied from docs/ui-design-plan.md §2 (primitive -> semantic -> component).
    Components use only semantic or component tokens, never raw hex. */
 
 /* Bundled fonts (SIL OFL 1.1, see assets/fonts/OFL-*.txt); no network requests. */
