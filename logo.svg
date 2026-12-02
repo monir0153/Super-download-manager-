@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64">
+  <title>SDL</title>
+  <rect width="64" height="64" rx="14" fill="#0F172A"/>
+  <g fill="none" stroke="#2DD4BF" stroke-width="7.5">
+    <path d="M36.57 10.48A22 22 0 0 1 52.92 38.8"/>
+    <path d="M48.35 46.72A22 22 0 0 1 15.65 46.72"/>
+    <path d="M11.08 38.8A22 22 0 0 1 27.43 10.48" stroke-opacity="0.35"/>
+  </g>
+  <path d="M28.5 20h7v10H44L32 45 20 30h8.5z" fill="#2DD4BF"/>
+</svg>

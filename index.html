@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SDL — Super Download Manager</title>
+  </head>
+  <body>
+    <div id="app" class="app">
+      <header id="toolbar" class="toolbar" role="toolbar" aria-label="Download actions">
+        <button id="tb-add" class="btn btn-primary tb" type="button" data-icon="plus" data-icon-size="18" aria-label="Add download" data-tip="Add download (Ctrl+N)"><span class="tb-label">Add</span></button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button id="tb-resume" class="btn btn-ghost tb" type="button" data-icon="play" data-icon-size="18" aria-label="Resume" data-tip="Resume (Space)"><span class="tb-label">Resume</span></button>
+        <button id="tb-pause" class="btn btn-ghost tb" type="button" data-icon="pause" data-icon-size="18" aria-label="Pause" data-tip="Pause (Space)"><span class="tb-label">Pause</span></button>
+        <button id="tb-stop" class="btn btn-ghost tb" type="button" data-icon="stop" data-icon-size="18" aria-label="Stop all" data-tip="Stop all (Ctrl+Shift+P)"><span class="tb-label">Stop all</span></button>
+        <button id="tb-remove" class="btn btn-ghost tb" type="button" data-icon="trash" data-icon-size="18" aria-label="Remove from list" data-tip="Remove from list (Delete)"><span class="tb-label">Remove</span></button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button id="tb-queue" class="btn btn-ghost btn-icon" type="button" data-icon="queue" data-icon-size="18" aria-label="Start queue" data-tip="Start queue"></button>
+        <button id="tb-scheduler" class="btn btn-ghost btn-icon" type="button" data-icon="alarm" data-icon-size="18" aria-label="Scheduler" data-tip="Scheduler"></button>
+        <button id="tb-settings" class="btn btn-ghost btn-icon" type="button" data-icon="gear-six" data-icon-size="18" aria-label="Settings" data-tip="Settings (Ctrl+,)"></button>
+        <span class="spacer"></span>
+        <label class="search">
+          <span data-icon="magnifying-glass"></span>
+          <input id="search" type="search" placeholder="Search    Ctrl+F" aria-label="Search downloads" autocomplete="off" spellcheck="false" />
+        </label>
+        <button id="tb-theme" class="btn btn-ghost btn-icon" type="button"></button>
+      </header>
+
+      <div class="body">
+        <nav id="sidebar" class="sidebar" aria-label="Filters"></nav>
+        <div id="split-sidebar" class="split split-v" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize sidebar" aria-controls="sidebar" aria-valuemin="180" aria-valuemax="320" data-tip="Drag or use arrow keys · double-click resets"></div>
+
+        <main id="content" class="content">
+          <div id="grid" class="grid" role="grid" aria-label="Downloads" aria-multiselectable="true" aria-colcount="6" tabindex="0">
+            <div class="grid-head" role="rowgroup"><div class="row head" role="row" aria-rowindex="1"></div></div>
+            <div class="grid-body" role="rowgroup"></div>
+          </div>
+          <div id="empty" class="empty" hidden>
+            <div id="empty-none">
+              <p class="empty-title">No downloads yet</p>
+              <button id="empty-add" class="btn btn-primary" type="button" data-icon="plus">Add URL</button>
+              <p class="muted">or paste a link anywhere (Ctrl+V)</p>
+            </div>
+            <div id="empty-filter" hidden>
+              <p class="empty-title">No downloads here</p>
+              <p class="muted">Nothing matches this filter or search.</p>
+              <button id="empty-clear" class="btn btn-secondary" type="button">Show all downloads</button>
+            </div>
+          </div>
+
+          <div id="split-details" class="split split-h" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize details panel" aria-controls="details" aria-valuemin="140" data-tip="Drag or use arrow keys · double-click resets"></div>
+          <section id="details" class="details" aria-label="Download details">
+            <div class="details-head">
+              <div id="details-tabs" class="tabs" role="tablist" aria-label="Details">
+                <button id="tab-general" class="tab" role="tab" type="button" data-tab="general" aria-controls="details-panel">General</button>
+                <button id="tab-chunks" class="tab" role="tab" type="button" data-tab="chunks" aria-controls="details-panel">Chunks</button>
+                <button id="tab-log" class="tab" role="tab" type="button" data-tab="log" aria-controls="details-panel">Log</button>
+              </div>
+              <span class="spacer"></span>
+              <span id="details-name" class="details-name muted"></span>
+              <button id="details-hide" class="btn btn-ghost btn-icon btn-sm" type="button" data-icon="caret-down" aria-label="Hide details" data-tip="Hide details (Ctrl+I)"></button>
+            </div>
+            <div id="details-panel" class="details-body" role="tabpanel" tabindex="0"></div>
+          </section>
+        </main>
+      </div>
+
+      <footer class="statusbar">
+        <button id="sb-speed" class="sb-btn" type="button" data-icon="gauge" data-icon-size="14" aria-label="Speed mode: Unlimited" data-tip="Speed mode">Speed: Unlimited <span data-icon="caret-down" data-icon-size="12"></span></button>
+        <span class="sb-sep" aria-hidden="true"></span>
+        <span class="sb-stat down" data-tip="Total download speed"><span data-icon="arrow-down" data-icon-size="14"></span><span id="sb-down">0 B/s</span></span>
+        <span class="sb-stat up" data-tip="Total upload speed (torrents arrive in Phase 5)"><span data-icon="arrow-up" data-icon-size="14"></span><span>0 B/s</span></span>
+        <span class="sb-sep" aria-hidden="true"></span>
+        <span id="sb-counts"></span>
+        <span class="spacer"></span>
+        <button id="sb-done" class="sb-btn" type="button" data-icon="power" data-icon-size="14" aria-label="When done: Nothing" data-tip="When done">When done: Nothing <span data-icon="caret-down" data-icon-size="12"></span></button>
+      </footer>
+    </div>
+
+    <div id="toasts" class="toasts"></div>
+    <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+    <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

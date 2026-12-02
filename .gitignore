@@ -1,0 +1,42 @@
+# Dependencies
+node_modules
+
+# Frontend build
+dist
+*.tsbuildinfo
+*.local
+
+# Tauri / Rust
+src-tauri/target
+src-tauri/gen
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+
+# Packaged browser extension (rebuild from extension/)
+extension.zip
+*.crx
+*.pem
+
+# Tool caches
+.impeccable
+**/.impeccable
+.claude/settings.local.json
+graphify-out
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.swp

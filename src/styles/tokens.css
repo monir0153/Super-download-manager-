@@ -1,0 +1,146 @@
+/* SDL design tokens: copied from docs/ui-design-plan.md §2 (primitive -> semantic -> component).
+   Components use only semantic or component tokens, never raw hex. */
+
+/* Bundled fonts (SIL OFL 1.1, see assets/fonts/OFL-*.txt); no network requests. */
+@font-face {
+  font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(../assets/fonts/inter-latin-wght-normal.woff2) format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(../assets/fonts/inter-latin-ext-wght-normal.woff2) format("woff2-variations");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url(../assets/fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url(../assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format("woff2-variations");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* 2.1 Primitive tokens */
+:root {
+  /* slate */
+  --slate-50:#F8FAFC; --slate-100:#F1F5F9; --slate-200:#E2E8F0; --slate-300:#CBD5E1;
+  --slate-400:#94A3B8; --slate-500:#64748B; --slate-600:#475569; --slate-700:#334155;
+  --slate-750:#272F42; --slate-800:#1B2336; --slate-900:#0F172A; --slate-950:#020617;
+  /* teal = brand */
+  --teal-100:#CCFBF1; --teal-400:#2DD4BF; --teal-600:#0D9488; --teal-700:#0F766E;
+  --teal-900:#134E4A; --teal-950:#042F2E;
+  /* status hues */
+  --green-400:#4ADE80; --green-700:#15803D;
+  --amber-400:#FBBF24; --amber-700:#B45309;
+  --red-400:#F87171;   --red-600:#DC2626; --red-700:#B91C1C;
+  --violet-400:#A78BFA; --violet-700:#6D28D9;
+  --sky-400:#38BDF8;   --sky-700:#0369A1;
+
+  /* type */
+  --font-ui: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px;
+  --fw-regular:400; --fw-medium:500; --fw-semibold:600;
+  --lh-tight:1.25; --lh-normal:1.5;
+
+  /* space (4 px base, dense) */
+  --sp-0-5:2px; --sp-1:4px; --sp-1-5:6px; --sp-2:8px; --sp-3:12px;
+  --sp-4:16px; --sp-6:24px; --sp-8:32px;
+
+  /* shape, depth, motion */
+  --radius-sm:4px; --radius-md:6px; --radius-lg:8px;
+  --shadow-pop: 0 4px 16px rgb(0 0 0 / .24);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / .32);
+  --dur-fast:120ms; --dur-normal:180ms; --dur-slow:240ms;
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+}
+
+/* 2.2 Semantic tokens (dark default, light override) */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --bg:            var(--slate-900);   /* window */
+  --surface:       var(--slate-800);   /* sidebar, panels, dialogs */
+  --surface-2:     var(--slate-750);   /* hover, inputs, table header */
+  --border:        var(--slate-700);
+  --border-strong: var(--slate-600);   /* input borders */
+  --fg:            var(--slate-50);
+  --fg-muted:      var(--slate-400);
+  --primary:       var(--teal-400);
+  --on-primary:    var(--teal-950);
+  --selection:     var(--teal-900);
+  --ring:          var(--teal-400);
+  --danger:        var(--red-600);
+  --on-danger:     #FFFFFF;
+
+  --st-active:  var(--teal-400);
+  --st-queued:  var(--slate-400);
+  --st-paused:  var(--amber-400);
+  --st-done:    var(--green-400);
+  --st-failed:  var(--red-400);
+  --st-seeding: var(--violet-400);
+  --st-merging: var(--sky-400);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg:            #FFFFFF;
+  --surface:       var(--slate-100);
+  --surface-2:     var(--slate-200);
+  --border:        var(--slate-200);
+  --border-strong: var(--slate-300);
+  --fg:            var(--slate-900);
+  --fg-muted:      var(--slate-600);
+  --primary:       var(--teal-700);
+  --on-primary:    #FFFFFF;
+  --selection:     var(--teal-100);
+  --ring:          var(--teal-700);
+  --danger:        var(--red-700);
+  --on-danger:     #FFFFFF;
+
+  --st-active:  var(--teal-700);
+  --st-queued:  var(--slate-500);
+  --st-paused:  var(--amber-700);
+  --st-done:    var(--green-700);
+  --st-failed:  var(--red-700);
+  --st-seeding: var(--violet-700);
+  --st-merging: var(--sky-700);
+}
+
+/* 2.4 Component tokens */
+:root {
+  /* layout */
+  --toolbar-h: 44px;  --statusbar-h: 28px;
+  --sidebar-w: 220px; --sidebar-w-min: 180px; --sidebar-w-max: 320px;
+  --details-h: 240px; --details-h-min: 140px;
+  --row-h: 32px;      --row-h-compact: 28px; --row-h-comfortable: 36px;
+
+  /* button */
+  --btn-h: 32px; --btn-h-sm: 28px; --btn-px: var(--sp-3);
+  --btn-radius: var(--radius-md); --btn-fs: var(--fs-13); --btn-fw: var(--fw-medium);
+  --btn-primary-bg: var(--primary); --btn-primary-fg: var(--on-primary);
+  --btn-ghost-hover: var(--surface-2);
+  --btn-danger-bg: var(--danger);  --btn-danger-fg: var(--on-danger);
+
+  /* input */
+  --input-h: 32px; --input-bg: var(--surface-2); --input-border: var(--border-strong);
+  --input-radius: var(--radius-sm); --input-focus: var(--ring);
+
+  /* table */
+  --table-header-bg: var(--surface); --table-row-hover: var(--surface-2);
+  --table-row-selected: var(--selection); --table-fs: var(--fs-13);
+
+  /* progress */
+  --progress-h: 6px; --progress-track: var(--surface-2); --progress-radius: 3px;
+  --chunk-h: 14px;   --chunk-gap: 1px;
+
+  /* focus */
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--ring);
+}
+
+/* 2.6 Motion: reduced motion turns every transition off */
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-normal: 0ms; --dur-slow: 0ms; }
+}
