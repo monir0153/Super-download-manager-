@@ -24,8 +24,6 @@ extension.zip
 graphify-out
 
 # Env / secrets
-.env
-.env.*
 !.env.example
 
 # Logs
@@ -36,7 +34,7 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
-.vscode/*
 !.vscode/extensions.json
 .idea
 *.swp
+config.bat

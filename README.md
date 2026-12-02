@@ -3,6 +3,12 @@
 Desktop download manager for video sites and any file link (HTTP/HTTPS/FTP/SFTP).
 Tauri v2 + Rust core (own IDM-style chunk engine) + yt-dlp/ffmpeg/aria2 sidecars + MV3 extension.
 
+![SDM main window, dark theme (design mockup)](docs/images/main-window.png)
+
+![SDM main window, light theme (design mockup)](docs/images/main-window-light.png)
+
+*Main window design mockup, dark and light themes: sidebar filters, download list, chunk view of the selected download.*
+
 ## Layout
 
 ```
